@@ -1,14 +1,14 @@
-const Transaction = require('../models/Transaction.model');
-const Appointment = require('../models/Appointment.model');
-const Feedback = require('../models/Feedback.model');
-const paymentService = require('../services/payment.service');
+const Transaction = require("../models/Transaction.model");
+const Appointment = require("../models/Appointment.model");
+const Feedback = require("../models/Feedback.model");
+const paymentService = require("../services/payment.service");
 
 // [POST] /api/users/deposit - Nạp tiền vào tài khoản - Body: { amount }
 const depositMoney = async (req, res) => {
   try {
     const { amount } = req.body;
     if (!amount || amount <= 0) {
-      return res.status(400).json({ message: 'Số tiền nạp không hợp lệ' });
+      return res.status(400).json({ message: "Số tiền nạp không hợp lệ" });
     }
 
     // Bản demo nạp tiền nội bộ. Khi tích hợp VNPAY thật, bước cộng tiền này
@@ -16,7 +16,7 @@ const depositMoney = async (req, res) => {
     const result = await paymentService.deposit(req.user._id, amount);
 
     return res.status(200).json({
-      message: 'Nạp tiền thành công',
+      message: "Nạp tiền thành công",
       balance: result.balance,
       transaction: result.transaction,
     });
@@ -35,11 +35,13 @@ const getTransactionHistory = async (req, res) => {
   try {
     const transactions = await Transaction.find({ user: req.user._id })
       .sort({ createdAt: -1 })
-      .populate('relatedAppointment');
+      .populate("relatedAppointment");
 
     return res.status(200).json({ transactions });
   } catch (error) {
-    return res.status(500).json({ message: 'Lỗi server', error: error.message });
+    return res
+      .status(500)
+      .json({ message: "Lỗi server", error: error.message });
   }
 };
 
@@ -50,11 +52,11 @@ const getReceipt = async (req, res) => {
       _id: req.params.appointmentId,
       patient: req.user._id,
     })
-      .populate('doctor', 'fullName specialty consultationFee')
-      .populate('clinic', 'name address');
+      .populate("doctor", "fullName specialty consultationFee")
+      .populate("clinic", "name address");
 
     if (!appointment) {
-      return res.status(404).json({ message: 'Không tìm thấy lịch hẹn' });
+      return res.status(404).json({ message: "Không tìm thấy lịch hẹn" });
     }
 
     return res.status(200).json({
@@ -71,7 +73,9 @@ const getReceipt = async (req, res) => {
       },
     });
   } catch (error) {
-    return res.status(500).json({ message: 'Lỗi server', error: error.message });
+    return res
+      .status(500)
+      .json({ message: "Lỗi server", error: error.message });
   }
 };
 
@@ -80,7 +84,9 @@ const submitFeedback = async (req, res) => {
   try {
     const { appointmentId, rating, content } = req.body;
     if (!appointmentId || !rating || !content) {
-      return res.status(400).json({ message: 'Vui lòng điền đầy đủ thông tin phản hồi' });
+      return res
+        .status(400)
+        .json({ message: "Vui lòng điền đầy đủ thông tin phản hồi" });
     }
 
     const appointment = await Appointment.findOne({
@@ -88,11 +94,26 @@ const submitFeedback = async (req, res) => {
       patient: req.user._id,
     });
     if (!appointment) {
-      return res.status(404).json({ message: 'Không tìm thấy lịch hẹn của bạn' });
+      return res
+        .status(404)
+        .json({ message: "Không tìm thấy lịch hẹn của bạn" });
     }
-    if (appointment.status !== 'completed') {
-      return res.status(400).json({ message: 'Chỉ có thể gửi phản hồi sau khi đã khám xong' });
+    if (appointment.status !== "completed") {
+      return res
+        .status(400)
+        .json({ message: "Chỉ có thể gửi phản hồi sau khi đã khám xong" });
     }
+
+    // --- BỔ SUNG LOGIC CHẶN SPAM Ở ĐÂY ---
+    const existingFeedback = await Feedback.findOne({
+      appointment: appointmentId,
+    });
+    if (existingFeedback) {
+      return res
+        .status(400)
+        .json({ message: "Bạn đã gửi đánh giá cho lịch khám này rồi!" });
+    }
+    // ------------------------------------
 
     const feedback = await Feedback.create({
       patient: req.user._id,
@@ -102,19 +123,27 @@ const submitFeedback = async (req, res) => {
       content,
     });
 
-    return res.status(201).json({ message: 'Gửi phản hồi thành công', feedback });
+    return res
+      .status(201)
+      .json({ message: "Gửi phản hồi thành công", feedback });
   } catch (error) {
-    return res.status(500).json({ message: 'Lỗi server', error: error.message });
+    return res
+      .status(500)
+      .json({ message: "Lỗi server", error: error.message });
   }
 };
 
 // [GET] /api/users/feedbacks - Xem các phản hồi mình đã gửi (và phần Admin trả lời)
 const getMyFeedbacks = async (req, res) => {
   try {
-    const feedbacks = await Feedback.find({ patient: req.user._id }).sort({ createdAt: -1 });
+    const feedbacks = await Feedback.find({ patient: req.user._id }).sort({
+      createdAt: -1,
+    });
     return res.status(200).json({ feedbacks });
   } catch (error) {
-    return res.status(500).json({ message: 'Lỗi server', error: error.message });
+    return res
+      .status(500)
+      .json({ message: "Lỗi server", error: error.message });
   }
 };
 
