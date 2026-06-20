@@ -2,6 +2,11 @@ const mongoose = require("mongoose");
 
 const doctorSchema = new mongoose.Schema(
   {
+    accountId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
     fullName: { type: String, required: true },
     specialty: {
       type: mongoose.Schema.Types.ObjectId,
